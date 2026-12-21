@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Treasury — agent wallet with real limits</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 760px; padding: 0 1rem; line-height: 1.5; }
+  h1 { font-size: 1.6rem; } code { word-break: break-all; }
+  .card { border: 1px solid #ccc; border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+  .ok { color: #0a7d2c; font-weight: 600; } .no { color: #b00020; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; } td { padding: .3rem .5rem; vertical-align: top; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>Agent Treasury</h1>
+<p>An AI agent can pay over <strong>x402</strong> on Stellar — but only inside a
+policy enforced by a <strong>Soroban contract</strong>: allowlisted recipients,
+a per-transaction cap, and a daily budget. A compromised agent key can lose at
+most one day's budget, and only to merchants the owner approved.</p>
+<div id="app">Loading proof.json…</div>
+<script>
+fetch("../proof.json").then(r => r.json()).then(p => {
+  const ex = h => `https://stellar.expert/explorer/testnet/tx/${h}`;
+  const rows = Object.entries(p.txs).map(([k, v]) =>
+    `<tr><td>${k}</td><td><a href="${ex(v)}"><code>${v}</code></a></td></tr>`).join("");
+  const rej = Object.entries(p.rejections).map(([k, v]) =>
+    `<tr><td>${k}</td><td class="${v.rejected ? "ok" : "no"}">${v.rejected ? "REJECTED on-chain" : "NOT rejected"}</td></tr>`).join("");
+  document.getElementById("app").innerHTML = `
+    <div class="card"><h2>Policy (on-chain)</h2><table>
+      <tr><td>Treasury contract</td><td><code>${p.treasuryContract}</code></td></tr>
+      <tr><td>Per-tx cap</td><td>${p.policy.perTxCapUsdc} USDC</td></tr>
+      <tr><td>Daily cap</td><td>${p.policy.dailyCapUsdc} USDC</td></tr>
+      <tr><td>Spent today</td><td>${p.spentTodayUsdc} USDC</td></tr>
+      <tr><td>Allowlist</td><td>${p.policy.allowlist.map(a => `<code>${a}</code>`).join("<br>")}</td></tr>
+    </table></div>
+    <div class="card"><h2>Rejection proofs</h2><table>${rej}</table></div>
+    <div class="card"><h2>x402 payment</h2><table>
+      <tr><td>Unpaid request</td><td>HTTP ${p.x402.unpaidStatus}</td></tr>
+      <tr><td>Agent paid</td><td>HTTP ${p.x402.paidStatus}, settle tx
+        <a href="${ex(p.x402.settleTx)}"><code>${p.x402.settleTx}</code></a></td></tr>
+    </table></div>
+    <div class="card"><h2>Transactions (testnet)</h2><table>${rows}</table></div>`;
+}).catch(e => document.getElementById("app").textContent =
+  "proof.json not found — run `npm run demo` first.");
+</script>
+</body>
+</html>
